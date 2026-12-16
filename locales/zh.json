@@ -1,0 +1,18 @@
+{
+  "Manage NuGet Packages…": "管理 NuGet 程序包…",
+  "Manage NuGet Packages for Solution…": "管理解决方案的 NuGet 程序包…",
+  "Apply NuGet settings when they change in the IDE.": "在 IDE 中修改 NuGet 设置后，立即应用到工具窗口。",
+  "Search": "搜索",
+  "Include prerelease packages": "包括预发布",
+  "Include unlisted packages where supported": "包括未列出（取决于包源支持）",
+  "Search dotnetfeed*.blob sources": "在 dotnetfeed*.blob 源中搜索",
+  "Search page size": "搜索页面大小",
+  "Install and Update": "安装并更新",
+  "Smart sort: show updates first": "智能排序，优先显示可升级的软件包",
+  "Restore": "还原",
+  "Force restore by default (dotnet restore --force)": "默认强制还原（dotnet restore --force）",
+  "Package Management": "软件包管理",
+  "Show implicitly installed packages": "显示隐式安装的软件包分组",
+  "Expand package information by default": "默认展开信息",
+  "Expand frameworks and dependencies by default": "默认展开框架和依赖"
+}

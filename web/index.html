@@ -1,0 +1,1659 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NuGet</title>
+<style>
+:root {
+  --bg: var(--openidea-bg, #f7f7f7);
+  --chrome: color-mix(in srgb, var(--fg) 1%, var(--bg));
+  --separator: color-mix(in srgb, var(--fg) 9%, var(--bg));
+  --fg: var(--openidea-fg, #24272d);
+  --muted: var(--openidea-fg-muted, color-mix(in srgb, var(--fg) 72%, var(--bg)));
+  --line: var(--openidea-border, color-mix(in srgb, var(--fg) 17%, var(--bg)));
+  --field: var(--openidea-bg-field, var(--openidea-bg-input, light-dark(white, #303237)));
+  --accent: var(--openidea-accent, #3574cf);
+  --hover: var(--openidea-bg-hover, color-mix(in srgb, var(--fg) 8%, var(--bg)));
+  --group: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --selected: var(--openidea-bg-selected, color-mix(in srgb, var(--accent) 22%, var(--bg)));
+  --link: var(--openidea-link, light-dark(#195bad, #88bffe));
+  --danger: var(--openidea-danger, light-dark(#b32f2f, #ff8989));
+  --warn: light-dark(#99500c, #efa76c);
+  --good: var(--openidea-success, light-dark(#267441, #91c278));
+  --radius: 3px;
+  --mono: var(--openidea-font-mono, Consolas, monospace);
+  accent-color: var(--accent);
+}
+:root[data-theme=dark] { color-scheme: dark; --bg: var(--openidea-bg, #1e1f22); --fg: var(--openidea-fg, #dfe1e5) }
+* { box-sizing: border-box; scrollbar-width: thin }
+[hidden] { display: none !important }
+body { height: 100vh; margin: 0; background: var(--bg); color: var(--fg); font: var(--openidea-font-size, 13px)/1.35 var(--openidea-font-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif); overflow: hidden }
+body, .column { display: flex; flex-direction: column; min-height: 0; min-width: 0 }
+.row, label { display: flex; align-items: center; gap: 5px; min-width: 0 }
+.wrap { flex-wrap: wrap }
+.fill { flex: 1; min-height: 0; min-width: 0 }
+.scroll { overflow: auto; min-width: 0; min-height: 0 }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+button, select, input { border-radius: var(--radius); font: inherit; color: inherit; margin: 0; min-width: 0 }
+button, select, input:not([type=checkbox]) { padding: 2px 7px; min-height: 25px; border: 1px solid var(--line); background: var(--field) }
+button, label, select, summary { cursor: pointer; white-space: nowrap }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-color: transparent; background: transparent }
+button:hover:not(:disabled), select:hover, .item:hover { background: var(--hover) }
+button:disabled, select:disabled, input:disabled { opacity: .48; cursor: default }
+button[aria-pressed=true], button[aria-selected=true], .item.active, .item.active:hover { background: var(--selected) }
+button[aria-selected=true] { border-color: color-mix(in srgb, var(--accent) 55%, transparent) }
+button.primary, button.primary:hover:not(:disabled) { background: var(--openidea-bg-button-primary, var(--accent)); color: var(--openidea-fg-button-primary, var(--openidea-fg-on-accent, white)); padding-inline: 11px }
+button.primary:hover:not(:disabled) { filter: brightness(1.08) }
+:focus-visible { outline: 2px solid var(--openidea-focus-ring, var(--accent)); outline-offset: -2px }
+input[type=checkbox] { flex: none; width: 14px; height: 14px }
+input::placeholder, .muted, kbd { color: var(--muted) }
+svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round }
+.icon { width: 26px; padding: 0; flex: none }
+.error { color: var(--danger) }
+.warn { color: var(--warn) }
+.link { color: var(--link) }
+.good { color: var(--good) }
+header { border-bottom: 1px solid var(--separator); padding: 0 var(--openidea-corner-inset-width, 6px) 0 12px; height: max(var(--openidea-corner-inset-height, 0px), 38px); flex: none }
+header strong { font-weight: 650; padding-right: 10px }
+nav { overflow: auto; scrollbar-width: none; gap: 1px !important; flex-shrink: 0; max-width: 100%; height: 100% }
+nav button[role=tab] { height: 100%; background: transparent; border: 0; border-radius: 0; padding: 0 10px }
+nav button[aria-selected=true] { box-shadow: inset 0 -3px var(--accent) }
+#status { margin-left: auto; max-width: 42%; justify-content: flex-end; font-size: .94em; color: var(--muted) }
+progress { accent-color: var(--accent); width: 46px; height: 4px; flex: none }
+#notice { border-bottom: 1px solid var(--line); background: var(--group); padding: 1px 7px 1px 12px }
+main { display: flex }
+#rail { width: 38px; padding: 6px 2px; color: var(--muted); border-right: 1px solid var(--separator); flex: none; gap: 2px; align-items: center; scrollbar-width: none }
+#rail button { min-height: 24px; height: 24px }
+#restore, .install { color: var(--good) }
+#upgrade, .upgrade { color: var(--link) }
+.remove { color: var(--danger) }
+#rail svg, .project svg { stroke-width: 1.65 }
+#rail hr { margin: 3px 0; width: 70%; border: 0; border-top: 1px solid var(--line) }
+.bar { padding: 6px 9px; gap: 6px; flex: none }
+#packages { display: grid; grid-template-columns: minmax(0, var(--split, clamp(350px, 32%, 640px))) 5px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) }
+#packages.bottom { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--split, 46%)) 5px minmax(0, 1fr) }
+#divider { cursor: col-resize; touch-action: none; border-left: 1px solid var(--separator) }
+.bottom #divider { cursor: row-resize }
+#divider:hover, #divider:active { background: var(--selected) }
+#filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 9px 10px; border-bottom: 1px solid var(--separator) }
+#searchBox { flex: 1 1 95px; position: relative }
+#searchBox svg { position: absolute; left: 5px; color: var(--muted); pointer-events: none }
+#query { width: 100%; padding: 0 4px 0 25px; min-height: 20px; height: 1.7em }
+#selectors { flex: 0 1 auto; gap: 4px; max-width: 100% }
+#selectors button { max-width: 120px; padding: 0 1px; min-height: 21px; gap: 4px }
+#selectors button::after { content: ''; width: 6px; height: 10px; flex: none; background: var(--muted); clip-path: polygon(50% 0,100% 40%,0 40%,50% 0,50% 60%,100% 60%,50% 100%,0 60%,50% 60%) }
+#selectors label { flex: none }
+#selectors label input { width: 16px; height: 16px }
+#selectors label { font-style: italic }
+option { color: var(--fg); background: var(--field) }
+#list { padding: 0 5px 5px 0 }
+.groupHead { min-height: 39px; border-bottom: 3px solid var(--separator); margin-bottom: 5px; padding: 0 5px 1px 10px }
+.groupHead > .fill { padding: 0; justify-content: space-between; gap: 2px; text-align: left }
+.groupHead .clip { font-weight: 600 }
+.groupHead svg { width: 13px; color: var(--muted) }
+.item { padding: 0 4px 0 8px; gap: 4px }
+.item > button:first-of-type { text-align: left; justify-content: flex-start; min-height: 25px; padding: 2px 0; background: transparent; gap: 4px }
+.item .version.link { color: light-dark(#147d9d, #69c9e4) }
+.item .packageLabel { flex: 0 1 auto }
+.item .feedLabels { min-width: 0; flex: 1 2 40px; overflow: hidden; white-space: nowrap }
+.item .feedLabels span { margin-right: 4px }
+.item.active { background: var(--selected) }
+.item.active:focus-within { background: light-dark(#a6ceff,#2f507c) }
+.pkgMark { display: inline-grid; place-items: center; background: #68217a; color: white; width: 16px; height: 16px; font: 6px 'Segoe UI', sans-serif; flex: none }
+.pkgMark.generic { background: transparent; color: var(--link) }
+.pkgMark svg { width: 100%; height: 100% }
+.version { max-width: 37%; font-variant-numeric: tabular-nums }
+.package .version { flex-shrink: 0; margin-left: auto }
+.empty { color: var(--muted); margin: auto; text-align: center; padding: 18px 10px; overflow-wrap: anywhere }
+#detail { overflow-wrap: anywhere }
+#detailHeading { min-height: 40px; padding: 3px 10px }
+#detailHeading .pkgMark { width: 24px; height: 24px; font-size: 9px }
+#detailHeading .clip { font-weight: 600 }
+#detailHeading button { margin-left: auto }
+#versionBar { margin: 6px 10px 3px 35px; gap: 9px }
+#versionBar > span { font-weight: 600; margin-right: 4px }
+#versionBar select { min-height: 28px; padding: 2px 6px; border-radius: 5px }
+#versionBar .icon, .project .icon { width: 25px; min-height: 22px; height: 22px }
+#versions { flex: 1 1 65px }
+#feed { flex: 0 1 145px }
+details { padding: 3px 0 }
+summary { white-space: normal }
+summary::marker { color: var(--muted) }
+#metadata summary { font-weight: 600; line-height: 21px }
+#metadata summary span { font-weight: 400 }
+#metadata details[open] > summary span { display: none }
+#metadata .infoBody { margin: 9px 0 3px 26px; line-height: 1.45; user-select: text }
+.infoBody .description { margin: 0 0 5px }
+.infoBody .link { padding: 0; min-height: 0; border: none; margin-right: 8px; gap: 4px; white-space: normal }
+.infoBody .link::after { content: '↗'; color: var(--muted); font-size: .9em }
+.infoBody .link:hover { text-decoration: underline }
+.infoBody .dependency { padding-left: 25px }
+.indent { margin: 3px 0 3px 17px }
+.description { white-space: pre-wrap; margin: 5px 0 }
+#metadata { padding: 3px 10px 6px 20px }
+#projects { margin: 1px 10px; padding-bottom: 6px }
+.project { min-height: 32px; padding: 2px 5px; gap: 10px }
+.project:hover, .project:focus-within { background: var(--separator) }
+.project:hover button { background: var(--field) }
+.type { flex: none; font: 600 9px 'Segoe UI',sans-serif; color: var(--good); background: color-mix(in srgb,var(--good) 8%,var(--bg)); border: 1px solid currentColor; border-radius: 3px; width: 17px; line-height: 11px; text-align: center }
+#projects .project { display: grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr) 25px 25px }
+.project .version { grid-column: 3; max-width: none; color: var(--fg) }
+.project .upgrade, .project .install { grid-column: 4 }
+.project .remove { grid-column: 5 }
+.project > input { grid-column: 1; grid-row: 1 }
+#projects:has(.project input) .type { margin-left: 24px; grid-column: 1; grid-row: 1 }
+.projectNote { font-size: .92em; margin-left: 23px; margin-bottom: 4px }
+#sources { display: grid; grid-template-columns: minmax(125px, 33%) minmax(0, 1fr) }
+#configList { padding: 4px }
+#configList button { display: block; text-align: left; width: 100%; border-radius: 2px }
+#configList button[aria-selected=true] { border-color: transparent }
+#sourceTabs { height: 39px; border-bottom: 1px solid var(--separator); flex: none }
+#sourceList { padding: 5px 9px }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font: inherit }
+th,td { padding: 2px 5px; border: 1px solid var(--separator); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400 }
+th { height: 25px }
+td input:not([type=checkbox]) { width: 100%; padding: 1px; border: 0; min-height: 24px; background: transparent }
+td input:focus { background: var(--field) }
+.center { text-align: center }
+#sourceList table { min-width: 540px }
+#sourceList td { height: 30px }
+#sourceList td.center { padding: 0 }
+#sourceList td input[type=checkbox] { width: 16px; height: 16px; vertical-align: middle }
+#folderList tbody tr { cursor: pointer }
+#folderList tr[aria-selected=true] { background: var(--selected) }
+#folderList td { padding: 1px 4px }
+#folderList td:last-child { text-align: right }
+#logs .bar, #consoleBar { border-bottom: 1px solid var(--separator) }
+#logs .bar { gap: 2px; padding: 4px 9px }
+#logs .bar label { position: relative; width: 24px; height: 24px; display: grid; place-items: center; color: var(--muted) }
+#logs .bar label:has(:checked) { background: var(--hover); border-radius: 3px }
+#logs .bar label:focus-within { outline: 1px solid var(--accent) }
+#logs .bar input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer }
+#logOutput { font-size: 12px; padding-block: 0 }
+#logOutput > div { min-width: 100%; width: max-content; padding: 0 5px }
+#logOutput.soft > div { width: auto }
+.logInfo { color: light-dark(#194a94,#b3d6ff); background: light-dark(#c8ddfa,#20354e) }
+.logDetail { color: light-dark(#006d73,#a3e7ec); background: light-dark(#c1eeee,#173f43) }
+.logWarning { color: var(--warn); background: color-mix(in srgb,var(--warn) 10%,var(--bg)) }
+.logError { color: var(--danger); background: color-mix(in srgb,var(--danger) 10%,var(--bg)) }
+#logOutput, #transcript, #line, pre, code, kbd { font: 1em/1.5 var(--mono) }
+#logOutput, #transcript { padding: 8px 10px; white-space: pre; tab-size: 4 }
+#logOutput.soft, #transcript, pre { white-space: pre-wrap; overflow-wrap: anywhere }
+#prompt { border-top: 1px solid var(--line); padding: 6px 9px; color: var(--link); font-family: var(--mono) }
+#line { color: var(--fg); border: 0; background: transparent }
+#popup { position: fixed; z-index: 2; max-height: 95vh; overflow: auto; width: max-content; max-width: 95vw; border: 1px solid var(--line); border-radius: 6px; padding: 4px; background: var(--openidea-bg-elevated, var(--bg)); box-shadow: 0 5px 16px #0003 }
+#popup button { display: flex; justify-content: space-between; width: 100%; gap: 20px; padding: 4px 8px }
+#popup.picker { padding: 7px 9px; border-radius: 1px; min-width: 158px; max-height: 80vh; background: var(--field) }
+#popup.picker button { justify-content: start; gap: 6px; padding: 3px 7px }
+#popup.picker button[aria-current=true] { background: var(--selected) }
+#popup.picker .muted { padding: 7px 8px 3px; border-top: 1px solid var(--line); margin-top: 5px }
+#popup.picker .swatch { height: 17px; width: 17px; display: grid; place-items: center; background: color-mix(in srgb, currentColor 33%, transparent) }
+#popup.picker .swatch svg { color: var(--fg); stroke-width: 1.8 }
+#popup.picker button[aria-checked=false] .swatch svg { visibility: hidden }
+dialog { padding: 0; width: min(620px, 95vw); max-height: 92vh; background: var(--openidea-bg-elevated, var(--bg)); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 8px 25px #0004 }
+dialog[open] { display: flex; flex-direction: column }
+dialog::backdrop { background: #0005 }
+dialog strong { padding: 10px 14px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+#dialogContent { padding: 10px 14px; overflow-wrap: anywhere }
+#dialogContent pre { margin: 0 }
+#dialogContent label { white-space: normal; padding: 3px 0 }
+#dialogActions { justify-content: flex-end; border-top: 1px solid var(--line) }
+dialog:has(#upgradeTable) { width: min(1000px, 96vw) }
+dialog:has(#upgradeTable) #dialogContent { min-height: min(165px, 40vh); max-height: min(390px, 60vh) }
+dialog:has(#upgradeTable) #dialogActions { flex-direction: row-reverse; justify-content: flex-start; padding: 10px 14px }
+dialog:has(#upgradeTable) #dialogActions button { width: 88px; min-height: 32px }
+dialog:has(#upgradeTable) #cancel { border-color: var(--line); background: var(--field) }
+#upgradeTable { min-width: 475px }
+#upgradeTable th { position: sticky; top: 0; background: var(--bg); height: 30px }
+#upgradeTable td { height: 34px; cursor: pointer }
+#upgradeTable input { width: 17px; height: 17px; vertical-align: middle }
+#upgradeTable tr:hover { background: var(--hover) }
+#upgradeTable tr[aria-selected=true] { background: var(--selected) }
+@media (max-width: 560px) {
+  header { padding: 4px }
+  header strong { padding: 0 3px }
+  nav button { padding-inline: 5px }
+  #sources { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(85px, 30%) minmax(0, 1fr) }
+  #configPane { border: 0; border-bottom: 1px solid var(--line) }
+  #status progress { width: 18px }
+}
+@media (max-height: 260px) {
+  #filters, .bar { padding-block: 3px }
+  header { padding-block: 2px }
+}
+</style>
+</head>
+<body>
+<header class="row">
+  <nav class="row" role="tablist" aria-label="NuGet 工具窗口" title="Alt+← / Alt+→ 切换标签">
+    <strong>NuGet</strong>
+    <button role="tab" aria-controls="packages" aria-selected="true">软件包</button>
+    <button role="tab" aria-controls="sources">源代码</button>
+    <button role="tab" aria-controls="folders">文件夹</button>
+    <button role="tab" aria-controls="logs">日志</button>
+    <button role="tab" aria-controls="pmc">PMC</button>
+  </nav>
+  <button id="status" title="查看操作日志"><progress hidden></progress><span id="activity" class="clip" role="status">连接 NuGet…</span></button>
+</header>
+<div id="notice" class="row" hidden><span id="noticeText" class="clip fill" role="alert"></span><button id="showLog">查看日志</button><button id="dismiss" class="icon" title="关闭提示" data-icon="close"></button></div>
+<main class="fill">
+  <aside id="rail" class="column scroll" aria-label="NuGet 工具栏">
+    <button id="restore" class="icon" data-icon="restore" title="还原程序包（右键或 Shift+单击强制还原）"></button>
+    <button id="refresh" class="icon" data-icon="refresh" title="刷新 (F5)"></button>
+    <button id="position" class="icon" data-icon="split" title="切换详情位置：右侧 / 下方"></button>
+    <button id="upgrade" class="icon" data-icon="upgrade" title="批量升级当前范围内的程序包"></button>
+    <button id="sort" class="icon" data-icon="sort" title="排序方式"></button>
+    <button id="openFolder" class="icon" data-icon="folder" title="打开文件夹" hidden disabled></button>
+    <button id="clearFolders" class="icon" data-icon="trash" title="清除选中缓存" hidden disabled></button>
+    <button id="settings" class="icon" data-icon="settings" title="NuGet 设置"></button>
+    <button id="help" class="icon" data-icon="help" title="帮助与快捷键"></button>
+  </aside>
+  <section id="packages" class="fill" role="tabpanel" aria-label="程序包">
+    <div class="column scroll">
+      <div id="filters">
+        <div id="searchBox" class="row"><input id="query" type="search" aria-label="筛选和搜索程序包" placeholder="搜索" title="筛选程序包；Enter 在包源中搜索；在已还原的本地包中用 T: 查找类型、N: 查找命名空间" spellcheck="false"></div>
+        <div id="selectors" class="row">
+          <button id="scope" aria-label="当前范围" aria-haspopup="menu">Solution</button>
+          <button id="source" aria-label="程序包源" aria-haspopup="menu">所有 Feed</button>
+          <label class="warn"><input id="prerelease" type="checkbox">预发布</label>
+        </div>
+      </div>
+      <div id="list" class="fill scroll" aria-label="程序包列表"></div>
+    </div>
+    <div id="divider" role="separator" aria-label="调整详情大小" tabindex="0"></div>
+    <div id="detail" class="scroll" aria-label="程序包详情"></div>
+  </section>
+  <section id="sources" class="fill" role="tabpanel" aria-label="包源" hidden>
+    <div id="configPane" class="column"><div id="configList" class="scroll"></div></div>
+    <div class="column">
+      <nav class="row" id="sourceTabs"><button role="tab" aria-selected="true">Feed</button><button role="tab">属性</button><button role="tab">摘要</button></nav>
+      <div id="sourceList" class="scroll"></div>
+    </div>
+  </section>
+  <section id="folders" class="fill scroll" role="tabpanel" aria-label="文件夹" hidden>
+    <div id="folderList"></div>
+  </section>
+  <section id="logs" class="fill column" role="tabpanel" aria-label="日志" hidden>
+    <div class="row bar wrap">
+      <label title="显示时间"><input id="time" type="checkbox" checked></label>
+      <label title="显示内容"><input id="content" type="checkbox" checked></label>
+      <label title="显示级别"><input id="level" type="checkbox" checked></label>
+      <label title="自动换行"><input id="soft" type="checkbox"></label>
+      <label title="滚动到底部"><input id="follow" type="checkbox" checked></label>
+      <button id="clearLog" data-icon="trash" class="icon" title="清空"></button>
+      <select id="verbosity" aria-label="日志详细程度"><option value="0">级别: Error</option><option value="1">级别: Warning</option><option value="2">级别: Info</option><option value="3" selected>级别: Verbose</option></select>
+    </div>
+    <div id="logOutput" class="fill scroll soft" tabindex="0" role="log"></div>
+  </section>
+  <section id="pmc" class="fill column" role="tabpanel" aria-label="程序包管理器控制台" hidden>
+    <div id="consoleBar" class="row bar wrap"><button id="consoleHelp">命令帮助</button><button id="clearConsole">清屏</button></div>
+    <div id="transcript" class="fill scroll" tabindex="0" role="log"></div>
+    <div id="prompt" class="row"><label for="line">PM&gt;</label><input id="line" class="fill" placeholder="输入 NuGet 命令或 help" spellcheck="false" autocomplete="off"><button id="run" class="primary">执行</button></div>
+  </section>
+</main>
+<div id="popup" role="menu" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <strong id="dialogTitle"></strong><div class="scroll" id="dialogContent"></div>
+  <div class="bar row" id="dialogActions"><button id="cancel">取消</button><button class="primary" id="confirm"></button></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const node = (tag, cls = '', text = '') => {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  return el;
+};
+const row = (cls, ...children) => {
+  const el = node('div', 'row ' + cls);
+  el.append(...children);
+  return el;
+};
+const clip = (text, cls = '') => {
+  const el = node('span', 'clip ' + cls, text);
+  el.title = text;
+  return el;
+};
+const icons = {
+  time: 'M16 9a7 7 0 1 1-14 0 7 7 0 1 1 14 0M9 4v5l3 2',
+  content: 'M8 4H3v11h11v-5M9 9l7-7m-6 0h6v6',
+  level: 'M3 2h12v14H3zM6 6h6m-6 3h6m-6 3h4',
+  soft: 'M2 4h14M2 8h10a3 3 0 0 1 0 6H8m2-2-2 2 2 2M2 14h3',
+  follow: 'M2 4h7M2 8h7m4-5v10m-3-3 3 3 3-3M2 15h14',
+  edit: 'M3 12L13 2l3 3L6 15H3zM11 4l3 3',
+  restore: 'M9 2v10m-4-4 4 4 4-4M3 15h12', refresh: 'M15 7a6 6 0 0 0-10-2L3 7m0-4v4h4m-4 4a6 6 0 0 0 10 2l2-2m0 4v-4h-4',
+  split: 'M3 3h12v12H3zM9 3v12', upgrade: 'M9 16a7 7 0 1 1 0-14 7 7 0 1 1 0 14ZM6 12l6-6M6.5 6H12v5.5',
+  sort: 'M4 2v14m-2-3 2 3 2-3M8 7l2-5 2 5M9 5h2m-2 5h4l-4 5h4', help: 'M5 5a4 3.5 0 1 1 6 3c-1.5.8-2 1-2 3m0 3v.5',
+  settings: 'M7 2h4l.4 2 1.3.7 2-.5 1.6 3L15 8.5v1l1.3 1.3-1.6 3-2-.5-1.3.7-.4 2H7l-.4-2-1.3-.7-2 .5-1.6-3L3 9.5v-1L1.7 7.2l1.6-3 2 .5L6.6 4zM9 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z',
+  package: 'M2 5l7-3.5L16 5v8l-7 3.5L2 13ZM2 5l7 3.5L16 5m-7 3.5v8M5.5 3.3l7 3.5V10',
+  trash: 'M2.5 4.5h13M7 2h4M4.5 5l.6 10h7.8l.6-10M7.5 8v4m3-4v4', search: 'M8 13a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm4-1 4 4',
+  add: 'M3 9h12M9 3v12', close: 'M4 4l10 10M14 4 4 14', down: 'M5 7l4 4 4-4', up: 'M5 11l4-4 4 4',
+  folder: 'M2 4h5l2 2h7v8H2z', check: 'M3 9l4 4 8-8', more: 'M4 9v.5m5-.5v.5m5-.5v.5'
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 18 18');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', icons[name]);
+  svg.append(path);
+  return svg;
+}
+for (const b of document.querySelectorAll('[data-icon]')) {
+  b.prepend(icon(b.dataset.icon));
+  if (b.title) b.setAttribute('aria-label', b.title);
+}
+$('searchBox').prepend(icon('search'));
+for (const input of document.querySelectorAll('#logs label input')) input.parentElement.append(icon(input.id));
+function button(text, click, cls = '') {
+  const b = node('button', cls, text);
+  b.onclick = click;
+  return b;
+}
+function tool(name, title, click) {
+  const b = button('', click, 'icon');
+  b.append(icon(name));
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  return b;
+}
+function checkbox(label, checked, change) {
+  const el = node('input');
+  el.type = 'checkbox';
+  el.setAttribute('aria-label', label);
+  el.checked = checked;
+  el.onchange = () => change(el.checked);
+  return el;
+}
+function selection(box, count, total) {
+  box.disabled = total === 0;
+  box.checked = total > 0 && count === total;
+  box.indeterminate = count > 0 && count < total;
+}
+const show = (el, visible) => el.hidden = !visible;
+const scope = $('scope'), source = $('source'), prerelease = $('prerelease'), query = $('query');
+const tabs = [...document.querySelectorAll('header [role=tab]')];
+let english = false;
+const tr = (zh, en) => english ? en : zh;
+const enMenu = {
+  '软件包':'Packages','源代码':'Sources','文件夹':'Folders','日志':'Log','属性':'Properties','摘要':'Summary',
+  '还原程序包':'Restore Packages','强制还原':'Force Restore','管理程序包源':'Manage Package Sources','NuGet 缓存文件夹':'NuGet Folders',
+  '智能排序':'Smart Sort','智能排序（当前）':'Smart Sort (current)','按名称排序':'Sort by Name','按名称排序（当前）':'Sort by Name (current)',
+  '快速 NuGet 文档':'Quick NuGet Documentation','查看版本和依赖项':'Show Versions and Dependencies','在包源中查找':'Find in Feeds',
+  '升级引用此包的项目…':'Upgrade in Referencing Projects…','从引用项目中卸载…':'Uninstall from Referencing Projects…',
+  '还原程序包（右键或 Shift+单击强制还原）':'Restore (right-click or Shift+click to force)','刷新 (F5)':'Refresh (F5)',
+  '切换详情位置：右侧 / 下方':'Toggle Details Position','批量升级当前范围内的程序包':'Upgrade Packages in Scope',
+  '排序方式':'Sort Mode','NuGet 设置':'NuGet Settings','帮助与快捷键':'Help and Shortcuts','搜索':'Search','预发布':'Prerelease',
+  '筛选和搜索程序包':'Filter and search packages','当前范围':'Scope','程序包源':'Package source','打开文件夹':'Open Folder',
+  '清除选中缓存':'Clear Selected Caches','显示时间':'Show Time','显示内容':'Show Content','显示级别':'Show Level','自动换行':'Use Soft Wraps',
+  '滚动到底部':'Scroll to End','清空':'Clear All','查看日志':'Show Log','关闭提示':'Dismiss','执行':'Run','清屏':'Clear','取消':'Cancel',
+  '命令帮助':'Command Help','输入 NuGet 命令或 help':'Enter a NuGet command or help','包源':'Sources','程序包':'Packages','日志详细程度':'Verbosity',
+  '确认应用':'Apply','预览变更':'Preview Changes','确认清除':'Clear','确认删除':'Remove','关闭':'Close','Shift+单击':'Shift+click',
+  '连接 NuGet':'Connecting','扫描项目':'Scanning projects','读取包源':'Reading feeds','修改包源':'Editing feeds','计算缓存大小':'Calculating sizes',
+  '清除缓存':'Clear caches','搜索程序包':'Search packages','获取程序包详情':'Package details','检查更新':'Check for updates',
+  '应用变更':'Apply changes','执行 NuGet 命令':'NuGet command','打开配置文件':'Open Configuration','打开缓存目录':'Open Cache Folder',
+  '筛选程序包；Enter 在包源中搜索；在已还原的本地包中用 T: 查找类型、N: 查找命名空间':'Search feeds; T: type or N: namespace in restored packages',
+  'Alt+← / Alt+→ 切换标签':'Alt+← / Alt+→ Switch tabs','NuGet 工具栏':'NuGet toolbar','NuGet 工具窗口':'NuGet tool window'
+};
+const translate = text => english ? enMenu[text] || text : text;
+const staticLabels = [];
+for (const el of document.querySelectorAll('button,label,input,option,select,nav,aside')) {
+  for (const attr of ['title','placeholder','aria-label']) {
+    const original = el.getAttribute(attr);
+    if (original && enMenu[original]) staticLabels.push(() => el.setAttribute(attr, translate(original)));
+  }
+  for (const n of el.childNodes) if (n.nodeType === 3) {
+    const original = n.data;
+    if (enMenu[original] || original.startsWith('级别:')) staticLabels.push(() => {
+      n.data = english ? translate(original).replace('级别:', 'Level:') : original;
+    });
+  }
+}
+function language(locale) {
+  english = !!locale && !/^zh(?:[-_]|$)/i.test(locale);
+  document.documentElement.lang = english ? 'en' : 'zh-CN';
+  for (const apply of staticLabels) apply();
+}
+const popup = $('popup'), dialog = $('dialog');
+let tab = 'packages', menuOwner;
+function modal(title, content, action, accept) {
+  $('dialogTitle').textContent = title;
+  $('dialogContent').replaceChildren(content);
+  $('cancel').textContent = translate(action ? '取消' : '关闭');
+  show($('confirm'), action);
+  $('confirm').textContent = translate(action || '');
+  $('confirm').disabled = false;
+  $('confirm').onclick = () => { dialog.close(); accept(); };
+  dialog.oncancel = null;
+  $('cancel').onclick = () => dialog.close();
+  if (!dialog.open) dialog.showModal();
+  $('dialogContent').scrollTop = 0;
+  $('cancel').focus();
+}
+function menu(owner, items, event) {
+  popup.className = '';
+  popup.replaceChildren();
+  for (const [text, run, key] of items) {
+    if (!run) continue;
+    const item = button(translate(text), () => { closeMenu(); run(); });
+    item.setAttribute('role', 'menuitem');
+    if (key) item.append(node('kbd', '', translate(key)));
+    popup.append(item);
+  }
+  openMenu(owner, event);
+}
+function openMenu(owner, event) {
+  menuOwner = owner;
+  popup.hidden = false;
+  const rect = owner.getBoundingClientRect();
+  popup.style.left = Math.max(0, Math.min(event?.clientX ?? rect.left, innerWidth - popup.offsetWidth - 3)) + 'px';
+  popup.style.top = Math.max(0, Math.min(event?.clientY ?? rect.bottom, innerHeight - popup.offsetHeight - 3)) + 'px';
+  (popup.querySelector('[aria-current=true]') || popup.querySelector('button'))?.focus();
+}
+function closeMenu() {
+  if (popup.hidden) return;
+  popup.hidden = true;
+  menuOwner.focus({ preventScroll: true });
+}
+document.addEventListener('pointerdown', e => { if (!popup.contains(e.target)) closeMenu(); });
+window.addEventListener('blur', closeMenu);
+const logs = [];
+const levels = ['ERROR', 'WARN', 'INFO', 'VERBOSE'];
+function renderLog() {
+  if (tab !== 'logs') return;
+  const out = $('logOutput');
+  out.classList.toggle('soft', $('soft').checked);
+  const fragment = document.createDocumentFragment();
+  for (const entry of logs) {
+    if (entry.level > Number($('verbosity').value)) continue;
+    const prefix = ($('time').checked ? entry.time + ' ' : '') + ($('level').checked ? levels[entry.level] + '  ' : '');
+    fragment.append(node('div', ['logError','logWarning','logInfo','logDetail'][entry.level], prefix + entry.title));
+    if ($('content').checked && entry.text) fragment.append(node('div', entry.level === 0 ? 'logError' : 'logDetail', entry.text));
+  }
+  out.replaceChildren(fragment);
+  if ($('follow').checked) out.scrollTop = out.scrollHeight;
+}
+function log(level, title, text = '') {
+  logs.push({ level, title, text, time: new Date().toLocaleTimeString() });
+  if (logs.length > 500) logs.shift();
+  renderLog();
+}
+function notice(text, severity = 'error') {
+  $('noticeText').className = 'clip fill ' + severity;
+  $('noticeText').textContent = $('noticeText').title = text;
+  show($('notice'), text);
+}
+function failure(text) { notice(text); log(0, 'NuGet', text); }
+for (const id of ['content', 'time', 'level', 'soft', 'follow', 'verbosity']) $(id).onchange = renderLog;
+$('clearLog').onclick = () => { logs.length = 0; renderLog(); };
+$('dismiss').onclick = () => notice('');
+$('showLog').onclick = $('status').onclick = () => { $('verbosity').value = '3'; $('content').checked = true; switchTab('logs'); };
+
+const labels = { ready: '连接 NuGet', scan: '扫描项目', sources: '读取包源', sourceEdit: '修改包源', folders: '计算缓存大小', clear: '清除缓存', search: '搜索程序包', details: '获取程序包详情', updates: '检查更新', restore: '还原程序包', preview: '预览变更', apply: '应用变更', console: '执行 NuGet 命令', openConfig: '打开配置文件', openFolder: '打开缓存目录' };
+labels.downloads = '读取下载量';
+enMenu[labels.downloads] = 'Get downloads';
+const pending = new Map();
+const firstSeq = Date.now() * 1000;
+let seq = firstSeq, busy = false, queuedInit, lastActivity = '就绪';
+let workspace, projects = [], feeds = [], configs = [], folders, config = '', feedsLoaded = false;
+const send = message => openidea.postMessage(JSON.stringify(message));
+let selectedFeeds = null;
+const defaults = { pageSize: 20, prerelease: false, unlisted: false, blob: false, smart: true, implicit: true, force: false, expandInfo: false, expandDeps: false };
+let preferences = defaults;
+const context = () => ({ scope: scope.value, source: source.value, sourceNames: selectedFeeds ? [...selectedFeeds] : undefined, prerelease: prerelease.checked, settings: preferences });
+function progress() {
+  const operations = [...pending.values()].map(r => r.title);
+  $('activity').textContent = operations.join(' · ') || lastActivity;
+  $('status').title = $('activity').textContent + ' · 查看日志';
+  show(document.querySelector('progress'), operations.length);
+  $('restore').disabled = busy || !workspace || !projects.length;
+  $('upgrade').disabled = busy || !updates.size || pending.has('updates');
+  $('refresh').disabled = busy;
+  $('settings').disabled = busy;
+  scope.disabled = busy || !workspace;
+  source.disabled = prerelease.disabled = busy || !feedsLoaded;
+  $('run').disabled = busy || !workspace || !feedsLoaded;
+  $('packages').inert = $('prompt').inert = busy;
+  $('sources').inert = $('folders').inert = busy || !workspace;
+}
+function invalidate(...ops) {
+  for (const op of ops) pending.delete(op);
+  progress();
+}
+function request(op, data, onSuccess, onError, exclusive = false) {
+  if (exclusive && busy) return;
+  if (exclusive) { busy = true; notice(''); }
+  const title = (op === 'openSettings' ? translate('NuGet 设置') : translate(labels[op])) + (data.id ? ' · ' + data.id : '')
+    + (data.range ? ' · ' + data.range : '');
+  const message = { op, seq: ++seq, ...context(), ...data };
+  pending.set(op, { seq, title, onSuccess, onError, exclusive });
+  log(3, title + '…');
+  progress();
+  send(message);
+}
+openidea.onMessage(raw => {
+  let m;
+  try { m = JSON.parse(raw); }
+  catch { failure('无法解析 NuGet 响应'); return; }
+  if (m.op === 'pending') {
+    // The host retains in-flight writes across a webview reload.
+    if (m.seq <= firstSeq) {
+      busy = true;
+      pending.set('previous', { seq: m.seq, title: '等待上次操作完成' });
+      progress();
+    }
+    setTimeout(() => send({ op: 'poll', seq: m.seq }), 75);
+    return;
+  }
+  if (m.op === 'settingsChanged') {
+    const next = {...defaults, ...m.settings};
+    const changed = key => next[key] !== preferences[key];
+    if (changed('smart')) smart = next.smart;
+    if (changed('prerelease')) prerelease.checked = next.prerelease;
+    const reload = ['prerelease','unlisted','blob','pageSize','implicit'].some(changed);
+    if (current && changed('expandInfo')) current.infoOpen = next.expandInfo;
+    if (current && changed('expandDeps')) current.depsOpen = next.expandDeps;
+    preferences = next;
+    if (reload) applyFilter();
+    else sort(smart);
+    return;
+  }
+  if (m.op === 'init' || (m.op === 'ready' && !m.error)) {
+    pending.delete('ready');
+    language(m.locale);
+    preferences = {...defaults, ...m.settings};
+    prerelease.checked = preferences.prerelease;
+    smart = preferences.smart;
+    if (busy) queuedInit = m;
+    else init(m.scope || '');
+    return;
+  }
+  if (m.seq <= firstSeq && ['apply', 'restore', 'clear', 'sourceEdit'].includes(m.op)) {
+    pending.delete('previous');
+    busy = false;
+    if (queuedInit) { init(queuedInit.scope || ''); queuedInit = null; }
+    else scan();
+    if (m.error) failure(m.error);
+    else log(2, labels[m.op] + '完成', m.log || '');
+    return;
+  }
+  const req = pending.get(m.op);
+  if (!req || req.seq !== m.seq) return;
+  pending.delete(m.op);
+  if (req.exclusive) busy = false;
+  lastActivity = req.title + (m.error ? tr('失败',' failed') : tr('完成',' complete'));
+  if (m.error) {
+    log(0, req.title, m.error);
+    notice(m.error);
+    req.onError?.(m.error);
+  } else {
+    log(m.log || req.exclusive || m.op === 'scan' ? 2 : 3, lastActivity, m.log || '');
+    if (m.warnings?.length) {
+      log(1, req.title, m.warnings.join('\n'));
+      notice(req.title + ' · ' + m.warnings.join(' · '), 'warn');
+    }
+    if (!queuedInit) req.onSuccess?.(m);
+  }
+  if (queuedInit && !busy) {
+    const next = queuedInit;
+    queuedInit = null;
+    init(next.scope || '');
+  }
+  progress();
+  if (req.exclusive && !busy && !dialog.open && tab === 'pmc') $('line').focus();
+});
+
+const lower = s => s.toLowerCase();
+const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
+const compare = collator.compare;
+const nameOf = path => path.split(/[\\/]/).pop();
+// NuGet uses up to four numeric components, then SemVer prerelease precedence.
+function versionOrder(a, b) {
+  const parse = s => /^(\d+(?:\.\d+){0,3})(?:-([0-9a-z.-]+))?(?:\+[0-9a-z.-]+)?$/i.exec(s);
+  const x = parse(a), y = parse(b);
+  if (!x || !y) return NaN;
+  const left = x[1].split('.'), right = y[1].split('.');
+  for (let i = 0; i < 4; i++) {
+    const d = Number(left[i] || 0) - Number(right[i] || 0);
+    if (d) return d;
+  }
+  if (!x[2] || !y[2]) return Number(!x[2]) - Number(!y[2]);
+  const p = lower(x[2]).split('.'), q = lower(y[2]).split('.');
+  for (let i = 0; i < Math.min(p.length, q.length); i++) {
+    if (p[i] === q[i]) continue;
+    const n = /^\d+$/.test(p[i]), m = /^\d+$/.test(q[i]);
+    if (n !== m) return n ? -1 : 1;
+    if (n) return Number(p[i]) - Number(q[i]);
+    return p[i] < q[i] ? -1 : 1;
+  }
+  return p.length - q.length;
+}
+let smart = true, current, searchTimer, skip = 0, hasMore = false;
+let direct = new Map(), implicit = new Map(), updates = new Map(), found = new Map();
+const latestById = new Map();
+const collapsed = new Set();
+function resetSelection() {
+  invalidate('details','downloads');
+  current = null;
+  $('detail').replaceChildren(node('div', 'empty', tr('选择软件包以查看版本、依赖项和项目引用','Select a package to view versions, dependencies and project references')));
+}
+function resetPackages() {
+  clearTimeout(searchTimer);
+  closeMenu();
+  invalidate('updates', 'search');
+  updates.clear();
+  latestById.clear();
+  found.clear();
+  hasMore = false;
+  resetSelection();
+  renderList();
+}
+function init(path) {
+  pending.clear();
+  closeMenu();
+  dialog.close();
+  notice('');
+  selectedFeeds = null;
+  source.value = '';
+  query.value = '';
+  config = '';
+  folders = null;
+  switchTab('packages');
+  scan(path);
+}
+function scan(path = scope.value) {
+  workspace = null;
+  feedsLoaded = false;
+  projects = [];
+  direct.clear();
+  implicit.clear();
+  invalidate('sources', 'folders');
+  folders = null;
+  $('folderList').replaceChildren();
+  $('configList').replaceChildren();
+  $('sourceList').replaceChildren();
+  resetPackages();
+  scope.value = path;
+  request('scan', {}, result => {
+    workspace = result;
+    artwork.clear();
+    for (const p of result.projects) for (const pkg of p.packages) if (pkg.icon) artwork.set(lower(pkg.id), pkg.icon);
+    const normalized = path.replaceAll('\\', '/');
+    const paths = [...result.solutions, ...result.projects.map(p => p.path)];
+    scope.value = paths.find(p => p === normalized) || paths.find(p => lower(p) === lower(normalized)) || '';
+    if (path && !scope.value) notice(tr('未找到指定范围：','Scope not found: ') + path, 'warn');
+    if (!scope.value && result.solutions.length === 1) scope.value = result.solutions[0];
+    setScope();
+  }, error => $('list').replaceChildren(node('div', 'empty error', error)));
+}
+function setScope() {
+  invalidate('folders');
+  folders = null;
+  if (tab === 'folders') loadFolders();
+  scope.title = scope.value || 'Solution';
+  scope.replaceChildren(clip(!scope.value || workspace.solutions.includes(scope.value) ? 'Solution' : projectLabel(scope.value)));
+  const members = new Set(workspace.members[scope.value] || [scope.value]);
+  projects = workspace.projects.filter(p => !scope.value || members.has(p.path));
+  direct.clear();
+  implicit.clear();
+  for (const project of projects) {
+    for (const pkg of project.packages) {
+      const group = pkg.implicit ? implicit : direct;
+      const key = lower(pkg.id);
+      if (!group.has(key)) group.set(key, { id: pkg.id, key, implicit: pkg.implicit, refs: new Map(), versions: new Set() });
+      const entry = group.get(key);
+      entry.refs.set(project.path, pkg);
+      entry.versions.add(pkg.version);
+    }
+  }
+  loadSources();
+}
+function loadSources() {
+  feedsLoaded = false;
+  feeds = [];
+  $('sourceList').replaceChildren();
+  $('configList').replaceChildren();
+  resetPackages();
+  request('sources', {}, receiveSources, error => {
+    $('sourceList').replaceChildren(node('div', 'empty error', error));
+    if (current) {
+      current.loading = false;
+      current.error = error;
+      renderDetail();
+    }
+  });
+}
+function receiveSources(m) {
+  feeds = m.sources;
+  configs = m.configs;
+  feedsLoaded = true;
+  if (selectedFeeds) {
+    const allowed = enabledNames();
+    selectedFeeds = new Set(allowed.filter(name => selectedFeeds.has(name)));
+    if (!selectedFeeds.size || selectedFeeds.size === allowed.length) selectedFeeds = null;
+  }
+  updateFeedButton();
+  if (!configs.includes(config)) config = '';
+  renderSources();
+  if (m.op === 'sourceEdit') resetPackages();
+  else if (current) {
+    current.feed = source.value;
+    details(current.version);
+  }
+  refreshPackages();
+}
+function refreshPackages() {
+  if (!feedsLoaded || !workspace) return;
+  const ids = [...direct.values()].map(item => item.id);
+  if (preferences.implicit) for (const [key, item] of implicit) if (!direct.has(key)) ids.push(item.id);
+  let sources = [...(selectedFeeds || enabledNames())];
+  let offset = 0;
+  function nextBatch() {
+    if (offset >= ids.length || !sources.length) return;
+    const batch = ids.slice(offset, offset + 24);
+    const range = `${offset + 1}–${offset + batch.length}/${ids.length}`;
+    offset += batch.length;
+    request('updates', { ids: batch, sourceNames: sources, range }, receiveBatch, nextBatch);
+  }
+  function receiveBatch(m) {
+    if (m.unavailable?.length) sources = sources.filter(name => !m.unavailable.includes(name));
+    for (const pkg of m.packages) {
+      const key = lower(pkg.id), item = direct.get(key);
+      latestById.set(key, pkg);
+      if (!item) continue;
+      const targets = [...item.refs].filter(([, ref]) => versionOrder(pkg.version, ref.version) > 0);
+      if (targets.length) updates.set(key, { ...pkg, targets });
+    }
+    renderList();
+    if (current && !current.manual && direct.get(current.item.key) === current.item) {
+      const offer = updates.get(current.item.key);
+      if (offer && (current.version !== offer.version || current.error)) {
+        current.data = null;
+        details(offer.version);
+      }
+    }
+    nextBatch();
+  }
+  nextBatch();
+  search();
+}
+const artwork = new Map();
+const projectLabel = path => nameOf(path).replace(/\.(cs|fs|vb)proj$/i, '');
+const projectType = path => /\.fsproj$/i.test(path) ? 'F#' : /\.vbproj$/i.test(path) ? 'VB' : 'C#';
+const enabledNames = () => feeds.filter(f => f.enabled).map(f => f.name);
+function feedColor(name) {
+  const hue = [130, 45, 178, 302, 216, 18][Math.max(0,feeds.findIndex(f => f.name === name)) % 6];
+  return `light-dark(hsl(${hue} 53% 36%), hsl(${hue} 55% 67%))`;
+}
+function updateFeedButton() {
+  source.value = selectedFeeds?.size === 1 ? [...selectedFeeds][0] : '';
+  source.title = selectedFeeds ? [...selectedFeeds].join(', ') : tr('所有 Feed', 'All Feeds');
+  source.replaceChildren(clip(source.value || (selectedFeeds ? `${selectedFeeds.size} Feeds` : source.title)));
+}
+scope.onclick = () => {
+  popup.className = 'picker';
+  popup.replaceChildren();
+  function choice(path, text, badge) {
+    const b = button('', () => {
+      closeMenu();
+      if (scope.value === path) return;
+      scope.value = path;
+      notice('');
+      setScope();
+    });
+    b.setAttribute('role','menuitemradio');
+    b.setAttribute('aria-checked', String(path === scope.value));
+    b.setAttribute('aria-current', String(path === scope.value));
+    b.title = path || text;
+    b.append(badge, clip(text));
+    popup.append(b);
+  }
+  const solutions = workspace.solutions;
+  if (solutions.length !== 1) choice('', tr('解决方案','Solution'), icon('split'));
+  for (const path of solutions) choice(path, solutions.length > 1 ? nameOf(path) : tr('解决方案','Solution'), icon('split'));
+  for (const p of workspace.projects) {
+    const count = new Set(p.packages.filter(r => !r.implicit).map(r => lower(r.id))).size;
+    choice(p.path, `${projectLabel(p.path)} (${count}${tr(' 个包', count === 1 ? ' package' : ' packages')})`, node('span','type',projectType(p.path)));
+  }
+  openMenu(scope);
+};
+source.onclick = () => {
+  popup.className = 'picker';
+  const names = enabledNames();
+  const all = button(tr('所有 Feed', 'All Feeds'), () => {
+    selectedFeeds = null;
+    closeMenu();
+    applyFilter();
+  });
+  all.setAttribute('role','menuitem');
+  all.setAttribute('aria-current',String(!selectedFeeds));
+  popup.replaceChildren(all, node('div','muted',tr('源','Sources')));
+  for (const name of names) {
+    const mark = node('span','swatch');
+    mark.style.color = feedColor(name);
+    mark.append(icon('check'));
+    const b = button('', () => {
+      const next = new Set(selectedFeeds || names);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      if (!next.size) return;
+      selectedFeeds = next.size === names.length ? null : next;
+      b.setAttribute('aria-checked', String(next.has(name)));
+      all.setAttribute('aria-current',String(!selectedFeeds));
+      applyFilter();
+    });
+    b.setAttribute('role','menuitemcheckbox');
+    b.setAttribute('aria-checked',String(!selectedFeeds || selectedFeeds.has(name)));
+    b.append(mark,clip(name));
+    popup.append(b);
+  }
+  openMenu(source);
+};
+function applyFilter() {
+  notice('');
+  updateFeedButton();
+  resetPackages();
+  refreshPackages();
+}
+prerelease.onchange = applyFilter;
+function searchNow() {
+  clearTimeout(searchTimer);
+  resetSelection();
+  search();
+}
+query.oninput = e => {
+  clearTimeout(searchTimer);
+  invalidate('search');
+  resetSelection();
+  found.clear();
+  hasMore = false;
+  if (!e.isComposing) searchTimer = setTimeout(search, 350);
+  renderList();
+};
+query.onkeydown = e => {
+  if (e.isComposing) return;
+  if (e.key === 'Enter') searchNow();
+  if (e.key === 'ArrowDown') { e.preventDefault(); $('list').querySelector('.package')?.focus(); }
+};
+function search(more = false) {
+  if (!more) { found.clear(); skip = 0; hasMore = false; }
+  if (!feedsLoaded) { renderList(); return; }
+  request('search', { query: query.value.trim(), skip }, m => {
+    for (const p of m.packages) {
+      const key = lower(p.id);
+      if (!found.has(key)) found.set(key, { ...p, key, discovered: true });
+    }
+    hasMore = m.hasMore;
+    skip += preferences.pageSize;
+    renderList();
+  }, error => {
+    renderList();
+    $('list').append(node('div', 'empty error', error));
+  });
+  renderList();
+}
+function packageOrder(a, b) {
+  return (smart && (Number(updates.has(b.key)) - Number(updates.has(a.key)) || b.refs.size - a.refs.size)) || compare(a.id, b.id);
+}
+function packageMark(id) {
+  const url = artwork.get(lower(id));
+  if (url && /^data:image\/(png|jpeg);base64,/i.test(url)) {
+    const img = node('img','pkgMark generic');
+    img.alt = '';
+    img.src = url;
+    return img;
+  }
+  if (/^(Microsoft|System|NETStandard)\./i.test(id)) return node('span', 'pkgMark', '.NET');
+  const mark = node('span', 'pkgMark generic');
+  mark.append(icon('package'));
+  return mark;
+}
+function packageRow(item) {
+  const b = button('', () => selectPackage(item, b), 'package fill');
+  b.setAttribute('aria-label', item.id);
+  b.setAttribute('aria-haspopup', 'menu');
+  const latest = item.discovered ? item : latestById.get(item.key);
+  const versions = item.discovered ? '' : [...item.versions].join('; ');
+  const version = item.implicit ? '(' + versions + ')' : versions;
+  const names = new Set(latest?.sources || [latest?.source, ...[...(item.refs?.values() || [])].map(r => r.source)]);
+  const tags = node('span','feedLabels');
+  for (const name of names) if (name && (!selectedFeeds || selectedFeeds.has(name))) {
+    const tag = node('span','', name);
+    tag.style.color = feedColor(name);
+    tags.append(tag);
+  }
+  const extra = [...names].filter(Boolean).join(' ');
+  b.append(packageMark(item.id), clip(item.id + (version ? ' • ' + version : '') + (extra ? ' •' : ''), 'packageLabel'), tags);
+  if (latest) b.append(clip(latest.version, 'version link'));
+  b.title = [item.id, version, extra, item.description, item.discovered && item.downloads != null ? '下载量：' + item.downloads.toLocaleString() : ''].filter(Boolean).join('\n');
+  b.oncontextmenu = e => { e.preventDefault(); packageMenu(item, b, e); };
+  b.onkeydown = e => {
+    if (e.altKey && e.key === 'Enter') { e.preventDefault(); packageMenu(item, b); }
+    else if (e.ctrlKey && lower(e.key) === 'q') { e.preventDefault(); quickDoc(item); }
+    else if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      const buttons = [...$('list').querySelectorAll('.package')];
+      const next = buttons[buttons.indexOf(b) + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (next) { next.focus(); next.click(); }
+    }
+  };
+  const el = row('item', b);
+  if (current?.item === item) { current.button = b; el.classList.add('active'); }
+  return el;
+}
+function group(id, title, items) {
+  if (!items.length) return;
+  const section = node('div', 'group');
+  const toggle = button('', () => {
+    if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+    expand();
+  }, 'fill');
+  const head = row('groupHead', toggle), body = node('div');
+  const label = title + '：' + items.length;
+  function expand() {
+    const open = !collapsed.has(id);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.replaceChildren(clip(label), icon(open ? 'up' : 'down'));
+    show(body, open);
+  }
+  expand();
+  if (id === 'direct' && updates.size) {
+    const upgradable = items.filter(item => updates.has(item.key));
+    if (upgradable.length) head.append(button(tr('更新 ', 'Update ') + upgradable.length, () => batch(upgradable), 'link'));
+  }
+  for (const item of items) body.append(packageRow(item));
+  section.append(head, body);
+  $('list').append(section);
+}
+function renderList() {
+  const list = $('list');
+  const focused = list.contains(document.activeElement) && current?.button === document.activeElement;
+  list.replaceChildren();
+  const term = lower(query.value.trim());
+  const symbols = /^[tn]:/.test(term);
+  const matches = item => symbols ? found.has(item.key) : item.key.includes(term);
+  const range = !scope.value || workspace?.solutions.includes(scope.value) ? tr('解决方案','Solution') : tr('项目','Project');
+  group('direct', tr(range + '中已安装的软件包','Installed Packages in ' + range), [...direct.values()].filter(matches).sort(packageOrder));
+  if (preferences.implicit) group('implicit', tr(range + '中隐式安装的软件包','Implicitly Installed Packages in ' + range), [...implicit.values()].filter(matches).sort(packageOrder));
+  const available = [...found.values()].filter(p => (!direct.has(p.key) && !implicit.has(p.key)) || (!symbols && !p.key.includes(term)));
+  group('available', symbols ? tr('本地已还原包中的匹配项','Local matches') : tr('可用软件包','Available Packages'), available.sort((a, b) => b.downloads - a.downloads));
+  if (pending.has('search')) list.append(node('div', 'empty', '正在搜索程序包…'));
+  else if (hasMore) list.append(button('加载更多', () => search(true), 'link'));
+  if (!list.childElementCount) list.append(node('div', 'empty', !workspace ? '正在扫描项目…' : !feedsLoaded ? '正在读取包源…' : '没有匹配的程序包'));
+  if (focused) current.button.focus({ preventScroll: true });
+}
+function quickDoc(item) {
+  const content = node('div');
+  if (item.description) content.append(node('p', 'description', item.description));
+  for (const entry of [direct.get(item.key), implicit.get(item.key)]) {
+    if (!entry) continue;
+    content.append(node('b', '', entry.implicit ? '隐式引用（只读）' : '直接引用'));
+    for (const [path, ref] of entry.refs) {
+      content.append(node('div', 'indent', path + ' · ' + ref.version + (ref.parents.length ? '\n引用自：' + ref.parents.join('、') : '') + (ref.central ? '\n集中版本：' + ref.central : '')));
+    }
+  }
+  if (!content.childElementCount) content.textContent = item.id + ' · ' + item.version;
+  modal('快速 NuGet 文档 · ' + item.id, content);
+}
+function packageMenu(item, b, e) {
+  const update = !item.implicit && updates.has(item.key);
+  menu(b, [
+    [current?.multi ? tr('退出多选','Exit Multi-Select') : tr('多选项目','Select Multiple Projects'),
+      projects.length > 1 && !item.implicit && (() => {
+        if (current?.item !== item) selectPackage(item, b);
+        current.multi = !current.multi;
+        current.chosen = new Set(direct.get(item.key)?.refs.keys() || []);
+        renderDetail();
+      })],
+    ['快速 NuGet 文档', () => quickDoc(item), 'Ctrl+Q'],
+    ['查看版本和依赖项', () => {
+      if (current?.item === item) $('versions').focus();
+      else selectPackage(item, b);
+    }],
+    ['在包源中查找', () => { query.value = item.id; searchNow(); }],
+    ['升级引用此包的项目…', update && (() => batch([direct.get(item.key)], item.id))],
+    ['从引用项目中卸载…', !item.implicit && direct.has(item.key) && (() => {
+      const entry = direct.get(item.key);
+      preview([...entry.refs.keys()].map(project => change(project, entry.id, '', 'remove')));
+    })]
+  ], e);
+}
+function selectPackage(item, b) {
+  closeMenu();
+  invalidate('downloads');
+  for (const active of $('list').querySelectorAll('.active')) active.classList.remove('active');
+  b.parentElement.classList.add('active');
+  const refs = direct.get(item.key)?.refs;
+  const chosen = new Set(item.implicit ? [] : refs?.keys() || []);
+  if (!item.implicit && projects.length === 1 && !implicit.get(item.key)?.refs.has(projects[0].path)) chosen.add(projects[0].path);
+  const latest = !item.implicit && updates.get(item.key);
+  current = { item, chosen, button: b, feed: item.source || source.value,
+    version: latest?.version || item.version || (item.implicit ? [...item.versions][0] : '') };
+  $('detail').scrollTop = 0;
+  if (pending.has('sources')) { current.loading = true; renderDetail(); }
+  else details(current.version);
+}
+function details(version) {
+  const state = current;
+  state.error = '';
+  state.loading = true;
+  state.version = version;
+  renderDetail();
+  request('details', { id: state.item.id, version, source: state.feed }, data => {
+    state.data = data;
+    state.version = data.version;
+    state.loading = false;
+    renderDetail();
+  }, error => { state.error = error; state.loading = false; renderDetail(); });
+}
+function packageInfo(data) {
+  const body = node('div','infoBody');
+  if (data.description) body.append(node('div','description',data.description));
+  function line(label, ...values) {
+    const el = node('div');
+    el.append(node('strong','',label + tr('：',': ')), ...values);
+    body.append(el);
+  }
+  function link(text,url) {
+    const b = button(text, () => send({op:'openLink',url}), 'link');
+    b.title = url;
+    return b;
+  }
+  const id = encodeURIComponent(data.id);
+  const links = [link('NuGet.org',`https://www.nuget.org/packages/${id}/${encodeURIComponent(data.version)}`)];
+  if (data.projectUrl) links.push(link(tr('项目站点','Project site'),data.projectUrl));
+  if (data.licenseUrl) links.push(link('License',data.licenseUrl));
+  else if (data.license) links.push(node('span','',data.license + ' '));
+  links.push(link('Google',`https://www.google.com/search?q=NuGet%20${id}`));
+  line(tr('链接','Links'), ...links);
+  const tags = (data.tags || '').split(/[\s,;]+/).filter(Boolean);
+  if (tags.length) line(tr('标签','Tags'), ...tags.map(tag => link(tag,'https://www.nuget.org/packages?q=Tags%3A' + encodeURIComponent(tag))));
+  if (data.authors) line(tr('作者','Authors'),data.authors);
+  if (data.published) line(tr('已发布','Published'), new Date(data.published).toLocaleDateString('en-US',{dateStyle:'long',timeZone:'UTC'}));
+  const count = node('span');
+  count.className = 'downloadCount';
+  line(tr('下载','Downloads'), count);
+  count.parentElement.hidden = true;
+  if (data.installed.length) {
+    line(tr('本地安装','Installed locally'));
+    for (const path of data.installed) body.append(node('div','',path));
+  }
+  return body;
+}
+function renderDetail() {
+  if (!current) return;
+  const { item, chosen, version, feed, data, error, loading } = current;
+  const directRefs = direct.get(item.key)?.refs;
+  const indirect = implicit.get(item.key)?.refs;
+  const detail = $('detail');
+  const heading = row('', packageMark(item.id), clip(item.id));
+  heading.id = 'detailHeading';
+  if (directRefs || indirect) {
+    const mark = icon('check');
+    mark.classList.add('good');
+    heading.append(mark);
+  }
+  heading.append(tool('more', tr('软件包操作 (Alt+Enter)','Package actions (Alt+Enter)'), e => packageMenu(item, e.currentTarget)));
+  const select = node('select');
+  select.id = 'versions';
+  select.setAttribute('aria-label', '程序包版本');
+  for (const v of new Set([...(data?.versions || []), version])) if (v) select.add(new Option(v, v));
+  select.value = version;
+  select.disabled = !select.length;
+  select.onchange = () => { current.manual = true; details(select.value); };
+  const feedSelect = node('select');
+  feedSelect.id = 'feed';
+  feedSelect.setAttribute('aria-label', '详情包源');
+  feedSelect.add(new Option(tr('所有选中的源','All selected feeds'), ''));
+  for (const name of selectedFeeds || enabledNames()) feedSelect.add(new Option(name, name));
+  feedSelect.value = feed || data?.source || '';
+  feedSelect.disabled = !feedsLoaded;
+  feedSelect.onchange = () => {
+    invalidate('downloads');
+    current.manual = true;
+    current.feed = feedSelect.value;
+    current.data = null;
+    current.countRequested = false;
+    current.downloads = null;
+    details('');
+  };
+  const controls = row('wrap', node('span', '', tr('版本','Version')), select, feedSelect);
+  controls.id = 'versionBar';
+  const metadata = node('div');
+  metadata.id = 'metadata';
+  if (loading) metadata.append(node('span', 'muted', tr('正在获取版本和依赖项…','Loading versions and dependencies…')));
+  else if (error) metadata.append(node('span', 'error', error), button('重试', () => details(version), 'link'), button('查找最新版本', () => details(''), 'link'));
+  else {
+    for (const warning of data.vulnerabilities) metadata.append(node('div', 'error', '安全漏洞：' + warning));
+    const info = node('details');
+    info.open = current.infoOpen ?? preferences.expandInfo;
+    const state = current;
+    function showDownloads() {
+      const value = data.downloads ?? state.downloads ?? (!feed ? found.get(item.key)?.downloads : null);
+      if (value == null || value < 0) return false;
+      const count = info.querySelector('.downloadCount');
+      count.textContent = new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(value);
+      count.title = value.toLocaleString();
+      count.parentElement.hidden = false;
+      return true;
+    }
+    info.ontoggle = () => {
+      if (!info.isConnected) return;
+      state.infoOpen = info.open;
+      if (!info.open || showDownloads() || state.countRequested) return;
+      state.countRequested = true;
+      request('downloads',{id:item.id,source:feed},result => {
+        state.downloads = result.downloads;
+        if (info.isConnected) showDownloads();
+        else if (current === state && state.infoOpen && !state.loading) renderDetail();
+      });
+    };
+    const summary = node('summary', 'clip', tr('信息  ','Info  '));
+    summary.append(node('span', '', data.description || ''));
+    info.append(summary,packageInfo(data));
+    const dependencies = node('details');
+    dependencies.open = current.depsOpen ?? preferences.expandDeps;
+    dependencies.ontoggle = () => { if (dependencies.isConnected) current.depsOpen = dependencies.open; };
+    const frameworks = node('summary', 'clip', tr('框架 和 依赖  ','Frameworks and Dependencies  '));
+    frameworks.append(node('span','',data.dependencies.map(g => g.framework).filter(Boolean).join('; ')));
+    const groups = node('div','infoBody');
+    dependencies.append(frameworks,groups);
+    if (data.versionOnly) metadata.append(node('div', 'warn', tr('仅获取到版本，依赖及漏洞信息未知。','Only versions available. Dependencies and vulnerabilities are unknown.')));
+    else if (!data.dependencies.length) groups.append(node('div','muted',tr('无依赖项','No dependencies')));
+    for (const group of data.dependencies) {
+      groups.append(node('div','',group.framework || tr('所有框架','All frameworks')));
+      for (const pkg of group.packages) {
+        const dep = node('div','dependency',pkg.id + ' ');
+        dep.append(node('span','muted',pkg.range));
+        groups.append(dep);
+      }
+    }
+    metadata.append(info);
+    if (!data.versionOnly) metadata.append(dependencies);
+  }
+  const offer = updates.get(item.key);
+  const knownOffer = offer?.version === version && (!feed || offer.source === feed);
+  const canAdd = !!version && ((!loading && !error) || knownOffer);
+  const rows = node('div');
+  rows.id = 'projects';
+  const targets = projects.map(p => {
+    const ref = item.implicit ? indirect?.get(p.path) : directRefs?.get(p.path) || indirect?.get(p.path);
+    return { path: p.path, ref, order: !ref ? 3 : ref.implicit ? 2 : versionOrder(version, ref.version) > 0 ? 0 : 1 };
+  }).filter(x => !item.implicit || x.ref);
+  targets.sort((a, b) => (smart && a.order - b.order) || compare(a.path, b.path));
+  const editable = targets.filter(t => !t.ref?.implicit);
+  const add = (paths, singleProject = false) => {
+    const changes = paths.map(p => change(p, item.id, version, 'add', !loading && !error ? data.source : offer.source));
+    if (paths.every(p => directRefs?.has(p))) upgradeDialog(changes, item.id, singleProject || current.multi);
+    else preview(changes);
+  };
+  const remove = paths => preview(paths.map(p => change(p, item.id, '', 'remove')));
+  const all = checkbox(tr('全选可编辑项目','Select all editable projects'), false, checked => {
+    chosen.clear();
+    if (checked) for (const t of editable) chosen.add(t.path);
+    for (const box of rows.querySelectorAll('.project input')) box.checked = checked;
+    sync();
+  });
+  const install = tool('add', tr('安装到选中的未安装项目','Install in selected projects'), () => add([...chosen].filter(p => !directRefs?.has(p))));
+  const needsChange = path => {
+    const ref = directRefs?.get(path);
+    if (!ref) return false;
+    const order = versionOrder(version, ref.version);
+    return current.manual ? order !== 0 : order > 0;
+  };
+  const modify = tool('upgrade', tr('更新选中项目中的此包','Update package in selected projects'), () => add([...chosen].filter(needsChange)));
+  const uninstall = tool('trash', tr('从选中的引用项目中卸载','Uninstall from selected projects'), () => remove([...chosen].filter(p => directRefs?.has(p))));
+  install.classList.add('install');
+  modify.classList.add('upgrade');
+  uninstall.classList.add('remove');
+  const projectCount = node('span', 'muted fill');
+  function sync() {
+    const selected = [...chosen];
+    selection(all, chosen.size, editable.length);
+    projectCount.textContent = tr('项目 ', 'Projects ') + chosen.size + ' / ' + editable.length;
+    install.disabled = !canAdd || !selected.some(p => !directRefs?.has(p));
+    modify.disabled = !canAdd || !selected.some(needsChange);
+    uninstall.disabled = !selected.some(p => directRefs?.has(p));
+  }
+  if (editable.length) {
+    if (current.multi || !directRefs || editable.length === 1) controls.append(install);
+    controls.append(modify, uninstall);
+    if (current.multi) rows.append(row('', all, projectCount));
+    sync();
+  } else rows.append(node('span', 'muted', targets.length ? '隐式引用（只读）' : '当前范围内没有项目'));
+  for (const { path, ref } of targets) {
+    const project = row('project');
+    if (current.multi && !ref?.implicit) project.append(checkbox(tr('选择项目 ','Select project ') + path, chosen.has(path), checked => {
+      if (checked) chosen.add(path); else chosen.delete(path);
+      sync();
+    }));
+    const type = projectType(path);
+    const projectName = clip(projectLabel(path), 'fill');
+    projectName.title = path;
+    project.append(node('span', 'type', type), projectName);
+    if (ref) project.append(clip(ref.implicit ? '(' + ref.version + ')' : ref.version, 'version muted'));
+    if (!ref?.implicit) {
+      const order = ref && versionOrder(version, ref.version);
+      const action = !ref ? tr('安装','Install') : order < 0 ? tr('降级','Downgrade') : order > 0 ? tr('升级','Upgrade') : order === 0 ? tr('已安装','Installed') : tr('更改版本','Change version');
+      const update = tool(!ref ? 'add' : order < 0 ? 'down' : order === 0 ? 'check' : 'upgrade', action + ' ' + item.id + ' ' + version + ' · ' + path, () => add([path], true));
+      update.disabled = !canAdd || order === 0;
+      update.classList.add(ref ? 'upgrade' : 'install');
+      project.append(update);
+      if (ref) {
+        const trash = tool('trash', tr('卸载 ','Uninstall ') + item.id + ' · ' + path, () => remove([path]));
+        trash.classList.add('remove');
+        project.append(trash);
+      }
+    }
+    rows.append(project);
+    if (ref?.implicit) rows.append(node('div', 'projectNote muted', '只读 · 引用自：' + (ref.parents.join('、') || '隐式依赖')));
+    if (ref?.central) rows.append(node('div', 'projectNote warn', '集中版本：' + ref.central));
+  }
+  detail.replaceChildren(heading, controls, metadata, rows);
+}
+function change(project, id, version, action, feed = source.value) { return { project, id, version, action, source: feed }; }
+function batch(items, packageId) {
+  const changes = [];
+  for (const item of items) {
+    const pkg = updates.get(item.key);
+    for (const [path] of pkg.targets) changes.push(change(path, item.id, pkg.version, 'add', pkg.source));
+  }
+  upgradeDialog(changes, packageId);
+}
+function upgradeDialog(changes, packageId, limited = false) {
+  const old = c => direct.get(lower(c.id)).refs.get(c.project);
+  const upgrading = changes.every(c => versionOrder(c.version, old(c).version) > 0);
+  const action = upgrading ? tr('升级','Upgrade') : tr('更改版本','Change version');
+  const project = workspace.projects.find(p => p.path === scope.value);
+  const target = project ? projectLabel(project.path) : tr('解决方案','Solution');
+  let title = tr(`升级 ${target} 中的软件包`, `Upgrade packages in ${target}`);
+  if (packageId) {
+    const where = project ? target : !limited ? tr('所有项目','all projects')
+      : changes.length === 1 ? projectLabel(changes[0].project) : tr('所选项目','selected projects');
+    title = tr(`在 ${where} 中将 ${packageId} ${upgrading ? '升级到' : '更改为'} ${changes[0].version}`,
+      `${action} ${packageId} to ${changes[0].version} in ${where}`);
+  }
+  const table = grid(['',tr('项目','Project'),tr('软件包','Package'),tr('旧版本','Old version'),tr('新版本','New version')],['38px']);
+  table.id = 'upgradeTable';
+  const body = table.createTBody();
+  const all = checkbox(tr('全选','Select all'), true, checked => {
+    for (const box of boxes) box.checked = checked;
+    sync();
+  });
+  table.tHead.rows[0].cells[0].append(all);
+  const boxes = [];
+  function sync() {
+    const count = boxes.filter(box => box.checked).length;
+    selection(all,count,boxes.length);
+    $('confirm').disabled = !count;
+  }
+  changes.sort((a,b) => compare(a.project,b.project) || compare(a.id,b.id));
+  let active;
+  for (const c of changes) {
+    const r = body.insertRow();
+    const box = checkbox(c.project + ' · ' + c.id, true, sync);
+    boxes.push(box);
+    cell(r,box,'center');
+    cell(r,projectLabel(c.project)).title = c.project;
+    cell(r,c.id);
+    cell(r,old(c).version);
+    cell(r,c.version).title = `${c.version} · ${c.source}`;
+    function highlight() {
+      active?.removeAttribute('aria-selected');
+      active = r;
+      r.setAttribute('aria-selected','true');
+    }
+    if (!active) highlight();
+    box.onfocus = highlight;
+    r.onclick = e => { highlight(); if (e.target !== box) box.click(); };
+  }
+  modal(title,table,action,() => preview(changes.filter((_,i) => boxes[i].checked)));
+  sync();
+}
+function preview(changes, fromConsole = false) {
+  if (!changes.length) { failure('没有可应用的变更'); return; }
+  const output = text => { if (fromConsole) print(text); };
+  request('preview', { changes }, m => {
+    const content = node('div');
+    content.append(node('pre', '', m.summary));
+    const central = new Set();
+    for (const c of changes) {
+      const file = direct.get(lower(c.id))?.refs.get(c.project)?.central;
+      if (file && c.action === 'add') central.add(file);
+    }
+    for (const file of central) content.append(node('p', 'warn', '集中版本变更可能影响其他引用此包的项目：' + file));
+    modal(tr('预览变更 · ' + changes.length + ' 条','Preview Changes · ' + changes.length), content, '确认应用', () => {
+      request('apply', { changes, token: m.token }, result => {
+        output(result.log || '已应用变更');
+        scan();
+      }, error => { output(error); scan(); }, true);
+    });
+    if (fromConsole) {
+      dialog.oncancel = () => output('已取消变更');
+      $('cancel').onclick = () => { dialog.close(); output('已取消变更'); };
+    }
+  }, output, true);
+}
+function restore(force) {
+  request('restore', { force }, () => scan(), null, true);
+}
+$('restore').onclick = e => restore(e.shiftKey || preferences.force);
+$('restore').oncontextmenu = e => {
+  e.preventDefault();
+  menu($('restore'), [['还原程序包', () => restore(false)], ['强制还原', () => restore(true), 'Shift+单击']], e);
+};
+$('upgrade').onclick = () => batch([...direct.values()].filter(item => updates.has(item.key)).sort(packageOrder));
+$('sort').onclick = () => menu($('sort'), [[smart ? '智能排序（当前）' : '智能排序', () => sort(true)], [smart ? '按名称排序' : '按名称排序（当前）', () => sort(false)]]);
+function sort(value) {
+  smart = value;
+  renderList();
+  renderDetail();
+}
+
+function grid(headers, widths) {
+  const table = node('table');
+  const header = table.createTHead().insertRow();
+  headers.forEach((text, i) => {
+    const cell = node('th','',text);
+    cell.style.width = widths[i] || '';
+    header.append(cell);
+  });
+  return table;
+}
+function cell(row, value, cls = '') {
+  const td = row.insertCell();
+  td.className = cls;
+  if (value instanceof Node) td.append(value);
+  else td.title = td.textContent = value;
+  return td;
+}
+let sourcePage = 0;
+const sourceTabs = [...$('sourceTabs').children];
+sourceTabs.forEach((b,i) => b.onclick = () => { sourcePage = i; renderSources(); });
+function renderSources() {
+  const paths = $('configList'), out = $('sourceList');
+  paths.replaceChildren();
+  out.replaceChildren();
+  sourceTabs.forEach((b,i) => b.setAttribute('aria-selected', String(sourcePage === i)));
+  for (const path of ['', ...configs]) {
+    const b = button(path || tr('[有效的 NuGet.Config]','[Effective NuGet.Config]'), () => {
+      config = path;
+      renderSources();
+    }, 'clip');
+    b.title = path;
+    b.setAttribute('aria-selected', String(config === path));
+    if (path) b.ondblclick = () => request('openConfig',{config:path});
+    paths.append(b);
+  }
+  const visible = feeds.filter(f => !config || f.config === config);
+  const enabled = visible.filter(f => f.enabled);
+  if (sourcePage === 1) {
+    const table = grid([tr('属性','Property'),tr('值','Value')], ['32%']);
+    const body = table.createTBody();
+    for (const [key,value] of [['NuGet.Config',config || configs.join(' · ')],[tr('范围','Scope'),scope.title],
+        [tr('已启用','Enabled'),enabled.map(f=>f.name).join(', ')],[tr('允许不安全','Allow insecure'),visible.filter(f=>f.insecure).map(f=>f.name).join(', ')]]) {
+      const r=body.insertRow(); cell(r,key); cell(r,value || '—');
+    }
+    out.append(table);
+  } else if (sourcePage === 2) {
+    const table = grid([tr('配置文件','Configuration'), 'Feed', tr('已启用','Enabled')],['65%']);
+    const body = table.createTBody();
+    for (const path of config ? [config] : configs) {
+      const group = visible.filter(f => f.config === path);
+      const r = body.insertRow();
+      cell(r,path); cell(r,group.length,'center'); cell(r,group.filter(f => f.enabled).length,'center');
+    }
+    out.append(table);
+  } else {
+    const table = grid([tr('名称','Name'),'URL',tr('允许不安全','Allow insecure'),tr('已启用','Enabled'),'',''],['27%','','116px','74px','35px','35px']);
+    const body = table.createTBody();
+    for (const feed of visible) sourceRow(body,feed);
+    if (configs.length) sourceRow(body,null);
+    out.append(table);
+  }
+  if (config) out.append(button(translate('打开配置文件'), () => request('openConfig',{config}), 'link'));
+}
+function sourceRow(body,feed) {
+  const r = body.insertRow();
+  function commit(action, values = {}, path = feed?.config || config) {
+    if (!path && !feed) {
+      const select = node('select');
+      for (const c of configs) select.add(new Option(c,c));
+      modal(tr('选择要写入的配置文件','Choose configuration file'), select, tr('继续','Continue'), () => commit(action,values,select.value));
+      return;
+    }
+    if (!path) return failure(tr('无法确定源配置文件','Cannot identify the source configuration'));
+    const data = {action,config:path,name:feed?.name,...values};
+    const save = () => request('sourceEdit',data,receiveSources,null,true);
+    const preview = [path, data.name, data.url || feed?.url].join('\n');
+    modal(action === 'remove' ? tr('删除包源','Remove source') : tr('更新 NuGet.Config','Update NuGet.Config'),
+      node('pre','',preview + (data.insecure ? tr('\n允许不安全的 HTTP 连接。','\nAllow insecure HTTP connections.') : '')),
+      action === 'remove' ? '确认删除' : '确认应用',save);
+  }
+  const name = node('input'), url = node('input');
+  name.setAttribute('aria-label',tr('名称','Name'));
+  url.setAttribute('aria-label','URL');
+  name.value = feed?.name || '';
+  name.readOnly = !!feed;
+  name.placeholder = tr('新 Feed','New feed');
+  url.placeholder = 'https://';
+  url.value = feed?.url || '';
+  url.readOnly = !!feed;
+  url.title = url.value;
+  const insecure = checkbox(tr('允许不安全','Allow insecure'),!!feed?.insecure, checked => {
+    if (feed && url.readOnly) {
+      insecure.checked = feed.insecure;
+      commit('update',{url:url.value,insecure:checked,enabled:feed.enabled});
+    }
+  });
+  const enabled = checkbox(tr('启用 ','Enable ') + name.value,feed?.enabled ?? true, checked => {
+    if (feed && url.readOnly) {
+      enabled.checked = feed.enabled;
+      commit(checked ? 'enable' : 'disable');
+    }
+  });
+  const edit = tool(feed ? 'edit' : 'add', feed ? tr('编辑','Edit') : tr('添加','Add'), () => {
+    if (url.readOnly) {
+      url.readOnly = false;
+      edit.replaceChildren(icon('check'));
+      edit.title = tr('保存','Save');
+      url.focus();
+      return;
+    }
+    if (!name.value.trim() || !url.value.trim()) return failure(tr('请输入包源名称和地址','Enter a source name and URL'));
+    if (/^[a-z]+:\/\//i.test(url.value.trim())) {
+      let uri;
+      try { uri = new URL(url.value); } catch { return failure(tr('无效地址','Invalid URL')); }
+      if (uri.username || uri.password || uri.search || uri.hash) return failure(tr('请在 NuGet.Config 中管理凭据。','Manage credentials in NuGet.Config.'));
+    }
+    commit(feed ? 'update' : 'add',{name:name.value.trim(),url:url.value.trim(),insecure:insecure.checked,enabled:enabled.checked});
+  });
+  url.onkeydown = e => {
+    if (e.key === 'Enter' && !url.readOnly) edit.click();
+    if (e.key === 'Escape') renderSources();
+  };
+  url.ondblclick = () => { if (url.readOnly) edit.click(); };
+  cell(r,name); cell(r,url); cell(r,insecure,'center'); cell(r,enabled,'center'); cell(r,edit,'center');
+  cell(r,feed ? tool('trash',tr('删除','Remove'),() => commit('remove')) : '', 'center');
+}
+function renderFolders(m) {
+  if (folders && m.op === 'folders') {
+    const sizes = new Map(m.folders.map(f => [f.name,f.bytes]));
+    for (const [i,f] of folders.entries()) {
+      const size = sizes.get(f.name);
+      const cell = $('folderList').querySelector('tbody').rows[i].cells[2];
+      cell.title = cell.textContent = size == null ? '?' : (size / 1048576).toFixed(2) + ' MB';
+    }
+    return;
+  }
+  folders = m.folders;
+  const names = {'local-packages':tr('局部软件包','Local packages'),'global-packages':tr('全局软件包','Global packages'),
+    'packages-cache':tr('软件包缓存','Packages cache'),'http-cache':tr('HTTP 缓存','HTTP cache'),temp:'Temp','plugins-cache':tr('插件缓存','Plugins cache')};
+  const table = grid([tr('标题','Title'),tr('路径','Path'),tr('大小','Size')],['165px','','135px']);
+  const body = table.createTBody();
+  const chosen = new Set();
+  function sync() {
+    $('openFolder').disabled = chosen.size !== 1;
+    $('clearFolders').disabled = !chosen.size || [...chosen].some(f => !f.clearable);
+    [...body.rows].forEach((r,i) => r.setAttribute('aria-selected', String(chosen.has(folders[i]))));
+  }
+  for (const f of folders) {
+    const r = body.insertRow();
+    r.tabIndex = 0;
+    cell(r,names[f.name] || f.name);
+    cell(r,f.path);
+    cell(r,f.bytes == null ? '?' : (f.bytes / 1048576).toFixed(2) + ' MB');
+    r.onclick = e => {
+      if (!e.ctrlKey && !e.metaKey) chosen.clear();
+      if (chosen.has(f)) chosen.delete(f); else chosen.add(f);
+      sync();
+    };
+    r.ondblclick = () => request('openFolder',{name:f.name});
+    r.onkeydown = e => {
+      if (e.key === 'Enter') r.ondblclick();
+      if (e.key === ' ') { e.preventDefault(); r.onclick(e); }
+    };
+  }
+  $('folderList').replaceChildren(table);
+  $('openFolder').onclick = () => request('openFolder',{name:[...chosen][0].name});
+  $('clearFolders').onclick = () => {
+    const targets = [...chosen];
+    modal(tr('清除选中的 NuGet 缓存？','Clear selected NuGet caches?'),
+      node('pre','',targets.map(f => f.path).join('\n') + tr('\n\n后续还原可能需要重新下载软件包。','\n\nRestore may need to download these packages again.')),
+      '确认清除', () => {
+        invalidate('folders');
+        request('clear',{names:targets.map(f => f.name)},renderFolders,null,true);
+      });
+  };
+  sync();
+}
+function loadFolders() {
+  folders = null;
+  $('clearFolders').disabled = $('openFolder').disabled = true;
+  $('folderList').replaceChildren();
+  request('folders',{quick:true},m => {
+    renderFolders(m);
+    request('folders',{},renderFolders);
+  });
+}
+const commandHistory = [];
+let historyIndex = 0;
+function print(text) {
+  const out = $('transcript');
+  out.append(node('div', '', text));
+  out.scrollTop = out.scrollHeight;
+}
+function runCommand(line) {
+  if (!line || $('run').disabled) return;
+  print('PM> ' + line);
+  commandHistory.push(line);
+  historyIndex = commandHistory.length;
+  $('line').value = '';
+  request('console', { line }, m => {
+    if (m.changes) preview(m.changes, true);
+    else print(m.log || '');
+  }, print, true);
+}
+$('line').onkeydown = e => {
+  if (e.isComposing) return;
+  if (e.key === 'Enter') $('run').click();
+  if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+    historyIndex = Math.max(0, Math.min(commandHistory.length, historyIndex + (e.key === 'ArrowUp' ? -1 : 1)));
+    $('line').value = commandHistory[historyIndex] || '';
+  }
+};
+$('run').onclick = () => runCommand($('line').value.trim());
+$('consoleHelp').onclick = () => runCommand('help');
+$('clearConsole').onclick = () => $('transcript').replaceChildren();
+print('NuGet 程序包管理器控制台 · 输入 help 查看命令。仅支持 NuGet 命令，不执行 PowerShell 脚本。');
+function switchTab(next) {
+  closeMenu();
+  tab = next;
+  for (const b of tabs) {
+    const name = b.getAttribute('aria-controls');
+    b.setAttribute('aria-selected', String(name === tab));
+    show($(name), name === tab);
+  }
+  for (const id of ['position', 'upgrade', 'sort']) show($(id), tab === 'packages');
+  for (const id of ['clearFolders','openFolder']) show($(id),tab === 'folders');
+  show($('refresh'), tab !== 'pmc');
+  if (tab === 'pmc') {
+    $('consoleBar').prepend($('selectors'));
+    $('line').focus();
+  } else $('filters').append($('selectors'));
+  if (tab === 'folders' && workspace && !folders && !pending.has('folders')) loadFolders();
+  if (tab === 'logs') renderLog();
+}
+for (const b of tabs) b.onclick = () => switchTab(b.getAttribute('aria-controls'));
+$('refresh').onclick = () => {
+  notice('');
+  if (tab === 'folders') loadFolders();
+  else if (tab === 'logs') renderLog();
+  else if (tab === 'sources' && workspace) loadSources();
+  else scan();
+};
+$('settings').onclick = () => request('openSettings', {});
+$('help').onclick = () => modal('NuGet · 快捷键和操作', node('pre', '', [
+  'Alt+← / Alt+→    切换工具窗口标签', 'Ctrl+F           聚焦程序包搜索', 'Enter            在启用的包源中搜索',
+  'Ctrl+Q           快速查看程序包的引用来源', 'Alt+Enter / 右键  程序包操作', 'F5               刷新',
+  'Shift+单击还原    强制重新解析依赖项', '', '在已还原的本地包中，T: 查找类型，N: 查找命名空间。',
+  '在详情中选择版本和项目后，可批量安装、统一版本或卸载。括号中的版本为隐式引用，只读。',
+  '通过 PMC 执行 Get-Package、Find-Package、Install-Package、Update-Package 或 Uninstall-Package。输入 help 查看参数。'
+].join('\n')));
+const divider = $('divider'), pane = $('packages');
+let bottom = innerWidth < 640;
+function layout() {
+  pane.classList.toggle('bottom', bottom);
+  pane.style.removeProperty('--split');
+  divider.setAttribute('aria-orientation', bottom ? 'horizontal' : 'vertical');
+  divider.setAttribute('aria-valuenow', '46');
+  $('position').setAttribute('aria-pressed', String(bottom));
+  $('position').firstElementChild.style.transform = bottom ? 'rotate(90deg)' : '';
+}
+function resizeSplit(value) {
+  const percent = Math.round(Math.max(20, Math.min(80, value)));
+  pane.style.setProperty('--split', percent + '%');
+  divider.setAttribute('aria-valuenow', percent);
+}
+layout();
+$('position').onclick = () => { bottom = !bottom; layout(); };
+divider.onpointerdown = e => { e.preventDefault(); divider.setPointerCapture(e.pointerId); };
+divider.onpointermove = e => {
+  if (!divider.hasPointerCapture(e.pointerId)) return;
+  const rect = pane.getBoundingClientRect();
+  resizeSplit(100 * (bottom ? (e.clientY - rect.top) / rect.height : (e.clientX - rect.left) / rect.width));
+};
+divider.onkeydown = e => {
+  if (e.altKey || !e.key.startsWith('Arrow')) return;
+  e.preventDefault();
+  resizeSplit(Number(divider.getAttribute('aria-valuenow')) + (['ArrowLeft', 'ArrowUp'].includes(e.key) ? -5 : 5));
+};
+document.addEventListener('keydown', e => {
+  if (e.isComposing || dialog.open) return;
+  if (!popup.hidden) {
+    if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+      const children = [...popup.querySelectorAll('button')];
+      children[(children.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + children.length) % children.length].focus();
+    } else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeMenu(); }
+    return;
+  }
+  if (e.altKey && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const pos = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
+    const b = tabs[(pos + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    b.focus();
+    b.click();
+  } else if (e.key === 'F5') { e.preventDefault(); if (!['logs', 'pmc'].includes(tab)) $('refresh').click(); }
+  else if (e.ctrlKey && lower(e.key) === 'f') { e.preventDefault(); switchTab('packages'); query.focus(); query.select(); }
+  else if (tab === 'packages' && current && !busy && !e.defaultPrevented) {
+    if (e.ctrlKey && lower(e.key) === 'q') { e.preventDefault(); quickDoc(current.item); }
+    else if (e.altKey && e.key === 'Enter') { e.preventDefault(); packageMenu(current.item, current.button); }
+  }
+});
+request('ready', {});
+</script>
+</body>
+</html>

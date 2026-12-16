@@ -1,0 +1,13 @@
+{
+  "properties": {
+    "prerelease": { "group": "Search", "title": "Include prerelease packages", "type": "boolean", "default": false },
+    "unlisted": { "group": "Search", "title": "Include unlisted packages where supported", "type": "boolean", "default": false },
+    "blob": { "group": "Search", "title": "Search dotnetfeed*.blob sources", "type": "boolean", "default": false },
+    "pageSize": { "group": "Search", "title": "Search page size", "type": "integer", "minimum": 1, "maximum": 300, "default": 20 },
+    "smart": { "group": "Install and Update", "title": "Smart sort: show updates first", "type": "boolean", "default": true },
+    "force": { "group": "Restore", "title": "Force restore by default (dotnet restore --force)", "type": "boolean", "default": false },
+    "implicit": { "group": "Package Management", "title": "Show implicitly installed packages", "type": "boolean", "default": true },
+    "expandInfo": { "group": "Package Management", "title": "Expand package information by default", "type": "boolean", "default": false },
+    "expandDeps": { "group": "Package Management", "title": "Expand frameworks and dependencies by default", "type": "boolean", "default": false }
+  }
+}

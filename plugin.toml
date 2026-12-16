@@ -1,0 +1,53 @@
+id = "shamork.nuget-manager"
+name = "NuGet Manager"
+version = "0.1.9"
+description = "解决方案级 NuGet 包管理、版本统一、依赖追溯、包源和缓存管理。需要 .NET 10 SDK。"
+authors = ["shamork"]
+license = "MIT"
+categories = ["tools", "frameworks"]
+engines.openidea = "^1.23"
+wasm = "dist/plugin.wasm"
+
+[capabilities]
+required = ["project.read", "process:dotnet", "events"]
+
+[capabilities.reasons]
+"events" = "Apply NuGet settings when they change in the IDE."
+"project.read" = "确定当前解决方案和项目的路径。"
+"process:dotnet" = "运行随包 .NET 助手，使用本机 SDK 的 NuGet 库读取包源和依赖，按操作修改项目、配置和缓存，执行 dotnet restore。仅用于信任的项目。"
+
+[contributes.settings]
+title = "NuGet Manager"
+schema = "settings.schema.json"
+
+[[contributes.views]]
+id = "nuget-manager"
+title = "NuGet Manager"
+icon = "package"
+location = "bottom"
+header = "none"
+web = "web/index.html"
+
+[[contributes.commands]]
+id = "manage"
+title = "Manage NuGet Packages…"
+category = "NuGet Manager"
+
+[[contributes.commands]]
+id = "manage-solution"
+title = "Manage NuGet Packages for Solution…"
+category = "NuGet Manager"
+
+[[contributes.menus]]
+menu = "tools"
+command = "manage-solution"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "manage"
+when = "!resourceIsDir && resourceSelectionCount == 1 && (resourceExtname == .csproj || resourceExtname == .fsproj || resourceExtname == .vbproj || resourceExtname == .CSPROJ || resourceExtname == .FSPROJ || resourceExtname == .VBPROJ)"
+
+[[contributes.menus]]
+menu = "projectView.context"
+command = "manage-solution"
+when = "!resourceIsDir && resourceSelectionCount == 1 && (resourceExtname == .sln || resourceExtname == .slnx || resourceExtname == .SLN || resourceExtname == .SLNX)"
