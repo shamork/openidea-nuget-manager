@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-openidea-plugin = { path = "../.sdk" }
+openidea-plugin = { git = "https://github.com/l0ng-ai/openidea.git", tag = "v0.1.60" }
 serde_json = "1"
 
 [profile.release]
