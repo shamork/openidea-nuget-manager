@@ -1,6 +1,6 @@
 id = "shamork.nuget-manager"
 name = "NuGet Manager"
-version = "0.1.9"
+version = "0.1.10"
 description = "解决方案级 NuGet 包管理、版本统一、依赖追溯、包源和缓存管理。需要 .NET 10 SDK。"
 authors = ["shamork"]
 license = "MIT"

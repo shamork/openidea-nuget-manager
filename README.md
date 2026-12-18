@@ -14,7 +14,7 @@ Right-click a `.csproj`, `.fsproj` or `.vbproj` and choose **Manage NuGet Packag
 | --- | --- |
 | `project.read` | Identify the open workspace root and resolve the selected project or solution. |
 | `events` | Subscribe to IDE settings changes so the panel can apply updated preferences. |
-| `process:dotnet` | Runs `dotnet NugetBridge-0.1.9.dll` in the project context. The helper reads and edits package references and NuGet settings, queries feeds, manages caches, runs `dotnet restore` and opens selected folders or configs in an OS viewer. |
+| `process:dotnet` | Runs the bundled, versioned `NugetBridge` DLL with `dotnet` in the project context. The helper reads and edits package references and NuGet settings, queries feeds, manages caches, runs `dotnet restore` and opens selected folders or configs in an OS viewer. |
 
 The plugin extracts the bundled helper DLL and runtime configuration into its plugin directory. It passes requests as JSON over standard input, not as shell commands.
 
